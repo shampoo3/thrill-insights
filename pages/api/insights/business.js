@@ -1,7 +1,6 @@
-// pages/api/insights/business.js
 import { analyzeData } from '../../../lib/insights';
 import { fetchMockData } from '../../../lib/mockData';
-import { fetchFromDB } from '../../../lib/dbClient';
+import { saveInsights } from '../../../lib/dbStore';
 
 let cache = { ts: 0, ttl: 10 * 60 * 1000, value: null };
 
@@ -12,22 +11,23 @@ export default async function handler(req, res) {
       return res.status(200).json({ cached: true, generatedAt: new Date(cache.ts).toISOString(), insights: cache.value });
     }
 
-    let data;
-    const useDB = process.env.USE_DB === 'true';
-    if (useDB) {
-      try {
-        data = await fetchFromDB();
-      } catch (err) {
-        console.error('DB fetch failed, falling back to mock data:', err.message);
-        data = fetchMockData();
-      }
-    } else {
-      data = fetchMockData();
-    }
+    // always use mock (or optionally use DB)
+    const data = fetchMockData();
 
     const insights = analyzeData(data);
     const top5 = insights.slice(0, 5);
-    cache = { ts: now, value: top5, ttl: cache.ttl };
+
+    // Save to DB if env enabled (default true for demo)
+    const shouldSave = process.env.SAVE_INSIGHTS !== 'false';
+    if (shouldSave) {
+      try {
+        await saveInsights(top5);
+      } catch (e) {
+        console.error('Failed to save insights', e);
+      }
+    }
+
+    cache = { ts: now, value: top5, ttl: cache.ttl || 10 * 60 * 1000 };
 
     return res.status(200).json({ cached: false, generatedAt: new Date(now).toISOString(), insights: top5 });
   } catch (err) {
