@@ -1,40 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/pages/api-reference/create-next-app).
+Project: Business Insight Engine (Thrillophilia-inspired)
+Live demo: https://thrill-insights.vercel.app/
 
-## Getting Started
+A small Next.js app that detects behavioral & performance anomalies from hourly analytics, generates business-friendly insights, and exposes them via an API and simple dashboard.
 
-First, run the development server:
+What this project does:
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Generates mock analytics for a few travel pages (so the engine can run without any real analytics system).
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Detects anomalies by comparing the last 6 hours vs the previous 24-hour baseline (z-score threshold, plus heuristic checks).
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+3. Builds readable insights (what happened, why it likely happened, suggested business actions).
 
-[API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
+4. Ranks insights by an impactScore and returns the top 5 via an API.
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/pages/building-your-application/routing/api-routes) instead of React pages.
+5. Provides a tiny UI at /insights and a downloadable daily PDF report endpoint.
 
-This project uses [`next/font`](https://nextjs.org/docs/pages/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+We do not need production analytics to try or demonstrate this — the app uses lib/mockData.js by default.
 
-## Learn More
+API (endpoints):
 
-To learn more about Next.js, take a look at the following resources:
+1. GET /api/insights/business
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn-pages-router) - an interactive Next.js tutorial.
+    Returns { cached: boolean, generatedAt: ISO, insights: [ ... up to 5 insight objects ... ] }
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+    Each insight object contains fields like:
 
-## Deploy on Vercel
+    {
+        "type": "Traffic Surge",
+        "metric": "PageViews",
+        "page": "/coorg-adventure-trek",
+        "change": "+340%",
+        "pageCategory": "Trekking",
+        "referrer": "instagram.com",
+        "deviceType": "mobile",
+        "region": "South India",
+        "recent": { "pageViews": 500, "sessions": 300, "conversionRate": 1.2 },
+        "historical": { "pageViewsPerHour": 100 },
+        "businessInsight": "...",
+        "suggestedAction": "...",
+        "impactScore": 78,
+        "trend": [ { "ts": "2025-11-18T09:00:00Z", "pv": 120 }, ... ]
+    }
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+2. GET /api/insights/daily-report
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/pages/building-your-application/deploying) for more details.
+    Returns a downloadable PDF summarizing top insights (built in memory and streamed).
+
+Detection logic summary (the important bits):
+
+1. Windowing: recent = last 6 hours; baseline = previous 24 hours.
+
+2. Statistical anomaly: compute mean & stddev for hourly pageViews in baseline; compute z-score for recent average; if |z| >= 2.5 then flag surge/drop.
+
+3. Additional heuristics:
+
+   a. Conversion drop: conversionRate decrease ≥ 20%
+
+   b. Session duration drop: avg session duration decrease ≥ 20%
+
+   c. Load time increase: ≥ 50% increase → performance degradation
+
+4. Correlation & reasoning: combine referrer, deviceType, pageCategory, region with detected metric anomalies to produce a human-readable businessInsight and suggestedAction.
+
+5. Ranking: impactScore heuristic combines magnitude (pageViews) and estimated lost conversions to prioritize top issues.
