@@ -40,7 +40,7 @@ export default function Home() {
                 <h5 className="card-title">What to do next</h5>
                 <ol>
                   <li>Open <Link href="/insights">/insights</Link> to view insights.</li>
-                  <li>Push the repo to GitHub and deploy to Vercel.</li>
+                  {/* <li>Push the repo to GitHub and deploy to Vercel.</li> */}
                 </ol>
               </div>
             </div>
@@ -51,7 +51,7 @@ export default function Home() {
             <h5>Quick links</h5>
             <div className="d-grid gap-2">
               <Link href="/insights" className="btn btn-outline-primary">Open Insights</Link>
-              <a className="btn btn-outline-secondary" href="https://vercel.com" target="_blank" rel="noreferrer">Deploy to Vercel</a>
+              {/* <a className="btn btn-outline-secondary" href="https://vercel.com" target="_blank" rel="noreferrer">Deploy to Vercel</a> */}
             </div>
           </div>
         </div>
