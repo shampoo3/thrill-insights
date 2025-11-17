@@ -59,7 +59,7 @@ export default function Home() {
 
       <footer className="bg-light py-3 mt-auto">
         <div className="container text-center">
-          <small>Made with ❤️ using Next.js and Bootstrap</small>
+          <small>Made using Next.js and Bootstrap</small>
         </div>
       </footer>
     </>
